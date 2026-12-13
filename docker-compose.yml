@@ -1,0 +1,25 @@
+version: '3.8'
+
+name: nexusflow_prod
+
+services:
+  nexus-web:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexusflow_app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - nexus_data:/app/data
+    deploy:
+      resources:
+        limits:
+          memory: 150M
+    environment:
+      - NODE_ENV=production
+
+volumes:
+  nexus_data:
+    name: nexusflow_db_data
