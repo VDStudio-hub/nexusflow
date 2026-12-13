@@ -1,0 +1,23 @@
+name: Build and Package
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run setup script
+        run: bash setup.sh
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build React
+        run: |
+          cd apps/web
+          npm install
+          npm run build
+      - name: Archive production artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-build
+          path: apps/web/dist
