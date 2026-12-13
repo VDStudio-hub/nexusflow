@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0b0f17] text-slate-200 min-h-screen font-sans">
+    <header class="sticky top-0 bg-[#0e1420]/95 backdrop-blur border-b border-slate-800 z-10">
+        <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+            <div>
+                <div class="text-sm font-bold text-white">NexusFlow</div>
+                <div class="text-[11px] text-slate-500">Панель управления</div>
+            </div>
+            <div class="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20">Online</div>
+        </div>
+    </header>
+    <main class="max-w-2xl mx-auto p-4 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-900 border border-slate-800 border-l-4 border-l-blue-500 rounded-xl p-4">
+                <div class="text-[10px] text-slate-500 uppercase font-bold">Всего заказов</div>
+                <div id="kpi-total" class="text-2xl font-bold text-white mt-1">0</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 border-l-4 border-l-amber-500 rounded-xl p-4">
+                <div class="text-[10px] text-slate-500 uppercase font-bold">В работе</div>
+                <div id="kpi-active" class="text-2xl font-bold text-white mt-1">0</div>
+            </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+            <h2 class="text-sm font-bold text-white">Создать заказ</h2>
+            <input type="text" id="title" placeholder="Название изделия" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 text-white">
+            <input type="number" id="qty" placeholder="Количество" value="10" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 text-white">
+            <button onclick="addOrder()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg text-sm font-bold transition-colors">Добавить</button>
+        </div>
+        <div>
+            <h2 class="text-sm font-bold text-white mb-2">Последние заказы</h2>
+            <div id="orders-list" class="space-y-2"></div>
+        </div>
+    </main>
+    <script>
+        async function loadOrders() {
+            const res = await fetch('/api/orders');
+            const data = await res.json();
+            const list = document.getElementById('orders-list');
+            if (data.orders.length === 0) {
+                list.innerHTML = '<div class="text-center text-sm text-slate-500 py-4">Заказов пока нет</div>';
+            } else {
+                list.innerHTML = data.orders.map(o => `
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 flex justify-between items-center">
+                        <div>
+                            <div class="text-sm font-semibold text-white">${o.title}</div>
+                            <div class="text-[11px] text-slate-500">План: ${o.qty} шт.</div>
+                        </div>
+                        <div class="text-[10px] font-bold px-2 py-1 rounded bg-slate-800 text-slate-300">${o.status}</div>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('kpi-total').innerText = data.orders.length;
+            document.getElementById('kpi-active').innerText = data.orders.filter(o => o.status === 'DRAFT').length;
+        }
+        async function addOrder() {
+            const title = document.getElementById('title').value;
+            const qty = document.getElementById('qty').value;
+            if (!title) return alert('Введите название');
+            await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, qty })
+            });
+            document.getElementById('title').value = '';
+            loadOrders();
+        }
+        loadOrders();
+    </script>
+</body>
+</html>
