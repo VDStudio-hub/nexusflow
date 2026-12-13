@@ -1,23 +1,43 @@
-name: Build and Package
-on: [push]
+name: Build and Publish Docker Image
+
+on:
+  push:
+    branches: [ "main" ]
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       - uses: actions/checkout@v4
+      
       - name: Run setup script
         run: bash setup.sh
-      - name: Setup Node
+
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Build React
+          node-version: '20'
+
+      - name: Build Frontend
         run: |
           cd apps/web
           npm install
           npm run build
-      - name: Archive production artifacts
-        uses: actions/upload-artifact@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          name: react-build
-          path: apps/web/dist
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./server
+          push: true
+          tags: ghcr.io/vdstudio-hub/nexusflow:latest
